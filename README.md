@@ -54,12 +54,19 @@ pip install -r requirements.txt
 python data/generate.py
 ```
 
+Run the pipeline and the tests:
+
+```bash
+python -m pipeline.clean      # Step 2: writes data/clean/customers_clean.csv
+pytest
+```
+
 ## Plan
 
 | # | Step | Status |
 |---|---|---|
-| 1 | Generate the data and explore it with pandas (profiling, missing values, format variants) | in progress |
-| 2 | Cleansing and standardisation: Thai names, phone numbers, tax IDs, provinces | |
+| 1 | Generate the data and explore it with pandas (profiling, missing values, format variants) | done |
+| 2 | Cleansing and standardisation: Thai names, phone numbers, tax IDs, provinces | done |
 | 3 | Record linkage: blocking, fuzzy matching (RapidFuzz), scoring and thresholds, review queue | |
 | 4 | Golden record and survivorship rules: one row and one ID per customer | |
 | 5 | Automated data-quality tests (pytest) and precision / recall against the truth file | |
