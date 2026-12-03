@@ -44,6 +44,9 @@ and deliberately messy in the ways real customer data is:
 has this file; here it is used **only to evaluate** the matching (precision / recall), never
 to do it.
 
+Open it in the browser with **Code → Codespaces → Create codespace on main**: Python 3.12 and
+the requirements install themselves. Or locally:
+
 ```bash
 python -m venv .venv
 .venv\Scripts\activate        # Windows  (macOS/Linux: source .venv/bin/activate)
