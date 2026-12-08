@@ -15,3 +15,7 @@ Every choice that shaped the project, with the options considered and the reason
 | 9 | 2026-12-08 | 3 | Rank issues by **impact on matching**, not by row count | Rank by number of rows affected | A few hundred broken phones matter more than thousands of emoji. |
 | 10 | 2026-12-08 | 3 | Rough phone clean only to count; real rule in Step 4 with tests | Write the final rule now | Exploration should be fast; rules that ship need tests. |
 | 11 | 2026-12-08 | 3 | Tables only in notebooks, no charts | matplotlib charts | Thai text in charts needs extra font setup; tables carry the same numbers and render on GitHub. |
+| 12 | 2026-12-08 | 4 | Values that cannot be standardised become **missing** | Best guess (e.g. nearest province) | A wrong value can cause a false merge; a missing one only loses a clue. Fits the precision-first target. |
+| 13 | 2026-12-08 | 4 | Common names are **flagged**, not removed | Drop the name; drop the record | The record may still match on phone; only matching on the name alone is unsafe. |
+| 14 | 2026-12-08 | 4 | "Common" = used by 10+ records in one system | A fixed list of nicknames | Catches nicknames, bare first names and repeated full names alike, without hand-made lists. |
+| 15 | 2026-12-08 | 4 | Cleaning output (`data/clean/`) not committed | Commit the CSV | Rebuilt by one command, so it can never drift from the code. |

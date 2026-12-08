@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Pipeline output, rebuilt by: python -m pipeline.clean
+data/clean/

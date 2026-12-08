@@ -4,7 +4,7 @@
 across an ERP, a point-of-sale system and a LINE Official Account into **one customer master with
 one customer ID**, and measures how accurate that matching is.
 
-> Status: **Step 3 of 9 done** (problem and plan, data design, exploration). Built one step at a time; each step is written
+> Status: **Step 4 of 9 done** (problem and plan, data design, exploration, cleaning). Built one step at a time; each step is written
 > up before and after the work.
 
 ## How to read this repo
@@ -43,8 +43,8 @@ Why these targets: see [Problem and plan, section 4](docs/00_problem_and_plan.md
 | 1 | Problem and plan | [docs/00_problem_and_plan.md](docs/00_problem_and_plan.md) | ✅ done |
 | 2 | Data design | [docs/01_data_design.md](docs/01_data_design.md): 5,233 records in 3 systems, 2,774 real customers | ✅ done |
 | 3 | Explore | [docs/02_explore.md](docs/02_explore.md), [notebook](notebooks/01_explore.ipynb): 10 issues ranked; phone in 6 formats, half of LINE has no phone | ✅ done |
-| 4 | Clean | Standardised names, phones, tax IDs, provinces + tests | ⏳ next |
-| 5 | Match | Blocking, fuzzy scoring, thresholds, review queue | |
+| 4 | Clean | [docs/03_clean.md](docs/03_clean.md), [code](pipeline/clean.py), [notebook](notebooks/02_clean.ipynb): every value standardised, none lost; 53 tests | ✅ done |
+| 5 | Match | Blocking, fuzzy scoring, thresholds, review queue | ⏳ next |
 | 6 | Golden record | One row and one ID per customer | |
 | 7 | Evaluate | Precision / recall vs. truth, error analysis, quality tests | |
 | 8 | Results | One-command pipeline, CI, answers for the business | |
@@ -77,6 +77,13 @@ python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python data/generate.py          # recreates data/raw and data/truth (identical files)
+```
+
+Run the pipeline and the tests:
+
+```bash
+python -m pipeline.clean         # Step 4: writes data/clean/customers_clean.csv
+pytest                           # all tests
 ```
 
 ## Stack
