@@ -66,6 +66,9 @@ messy: [data design](docs/01_data_design.md).
 
 ## Run it
 
+**Step-by-step guide in Thai, with expected output for every command:**
+[วิธีรันเองทีละ step](docs/how_to_run_th.md)
+
 Open in the browser with **Code → Codespaces → Create codespace on main** (Python and the
 requirements install themselves), or locally:
 
