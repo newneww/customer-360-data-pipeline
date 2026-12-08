@@ -40,7 +40,7 @@ table that says which ERP / POS / LINE record belongs to which `customer_id`, an
 ## 4. How we will know it worked (success metrics)
 
 The data is synthetic, so we know the right answer and can measure accuracy honestly
-(see the data design write-up in Step 2).
+(see [data design](01_data_design.md)).
 
 | Metric | Target | Why this target |
 |---|---|---|
