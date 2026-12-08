@@ -4,7 +4,7 @@
 across an ERP, a point-of-sale system and a LINE Official Account into **one customer master with
 one customer ID**, and measures how accurate that matching is.
 
-> Status: **Step 2 of 9 done** (problem and plan, data design). Built one step at a time; each step is written
+> Status: **Step 3 of 9 done** (problem and plan, data design, exploration). Built one step at a time; each step is written
 > up before and after the work.
 
 ## How to read this repo
@@ -42,8 +42,8 @@ Why these targets: see [Problem and plan, section 4](docs/00_problem_and_plan.md
 |---|---|---|---|
 | 1 | Problem and plan | [docs/00_problem_and_plan.md](docs/00_problem_and_plan.md) | ✅ done |
 | 2 | Data design | [docs/01_data_design.md](docs/01_data_design.md): 5,233 records in 3 systems, 2,774 real customers | ✅ done |
-| 3 | Explore | Ranked list of data-quality issues | ⏳ next |
-| 4 | Clean | Standardised names, phones, tax IDs, provinces + tests | |
+| 3 | Explore | [docs/02_explore.md](docs/02_explore.md), [notebook](notebooks/01_explore.ipynb): 10 issues ranked; phone in 6 formats, half of LINE has no phone | ✅ done |
+| 4 | Clean | Standardised names, phones, tax IDs, provinces + tests | ⏳ next |
 | 5 | Match | Blocking, fuzzy scoring, thresholds, review queue | |
 | 6 | Golden record | One row and one ID per customer | |
 | 7 | Evaluate | Precision / recall vs. truth, error analysis, quality tests | |

@@ -11,3 +11,7 @@ Every choice that shaped the project, with the options considered and the reason
 | 5 | 2026-12-08 | 1 | Write the problem, metrics and plan **before** code | Explore first, plan later | Agree on what "good" means first, so results cannot be re-defined to fit what was built. |
 | 6 | 2026-12-08 | 2 | Random 13-digit tax IDs, no check digit | Valid Thai tax IDs with checksum | The project is about matching, not tax-ID validation; a checksum would add work without changing the result. |
 | 7 | 2026-12-08 | 2 | Fixed seed (42) and generated CSVs committed to the repo | Generate on the fly; download from elsewhere | Anyone gets identical data, and readers can open the files on GitHub without running code. |
+| 8 | 2026-12-08 | 3 | Explore **without** the answer key | Peek at the truth file to see what to look for | Shows only what the company could see itself, so the issue list is honest. |
+| 9 | 2026-12-08 | 3 | Rank issues by **impact on matching**, not by row count | Rank by number of rows affected | A few hundred broken phones matter more than thousands of emoji. |
+| 10 | 2026-12-08 | 3 | Rough phone clean only to count; real rule in Step 4 with tests | Write the final rule now | Exploration should be fast; rules that ship need tests. |
+| 11 | 2026-12-08 | 3 | Tables only in notebooks, no charts | matplotlib charts | Thai text in charts needs extra font setup; tables carry the same numbers and render on GitHub. |
