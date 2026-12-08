@@ -65,8 +65,8 @@ pytest
 
 | # | Step | Status |
 |---|---|---|
-| 1 | Generate the data and explore it with pandas (profiling, missing values, format variants) | done |
-| 2 | Cleansing and standardisation: Thai names, phone numbers, tax IDs, provinces | done |
+| 1 | Generate the data and explore it with pandas (profiling, missing values, format variants) | done: [notebook](notebooks/01_explore.ipynb) |
+| 2 | Cleansing and standardisation: Thai names, phone numbers, tax IDs, provinces | done: [notebook](notebooks/02_clean.ipynb), [code](pipeline/clean.py) |
 | 3 | Record linkage: blocking, fuzzy matching (RapidFuzz), scoring and thresholds, review queue | |
 | 4 | Golden record and survivorship rules: one row and one ID per customer | |
 | 5 | Automated data-quality tests (pytest) and precision / recall against the truth file | |
