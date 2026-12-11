@@ -4,7 +4,7 @@
 across an ERP, a point-of-sale system and a LINE Official Account into **one customer master with
 one customer ID**, and measures how accurate that matching is.
 
-> Status: **Step 5 of 9 done** (problem and plan, data design, exploration, cleaning, matching). Built one step at a time; each step is written
+> Status: **Step 6 of 9 done** (problem and plan, data design, exploration, cleaning, matching, golden record). Built one step at a time; each step is written
 > up before and after the work.
 
 ## How to read this repo
@@ -45,8 +45,8 @@ Why these targets: see [Problem and plan, section 4](docs/00_problem_and_plan.md
 | 3 | Explore | [docs/02_explore.md](docs/02_explore.md), [notebook](notebooks/01_explore.ipynb): 10 issues ranked; phone in 6 formats, half of LINE has no phone | ✅ done |
 | 4 | Clean | [docs/03_clean.md](docs/03_clean.md), [code](pipeline/clean.py), [notebook](notebooks/02_clean.ipynb): every value standardised, none lost; 53 tests | ✅ done |
 | 5 | Match | [docs/04_link.md](docs/04_link.md), [code](pipeline/link.py), [notebook](notebooks/03_link.ipynb): 3,470 customers (upper bound), 94 pairs for review | ✅ done |
-| 6 | Golden record | One row and one ID per customer | ⏳ next |
-| 7 | Evaluate | Precision / recall vs. truth, error analysis, quality tests | |
+| 6 | Golden record | [docs/05_golden.md](docs/05_golden.md), [code](pipeline/golden.py), [notebook](notebooks/04_golden.ipynb): one ID per customer; 38% buy in 2+ channels | ✅ done |
+| 7 | Evaluate | Precision / recall vs. truth, error analysis, quality tests | ⏳ next |
 | 8 | Results | One-command pipeline, CI, answers for the business | |
 | 9 | BigQuery (optional) | SQL tables and views | |
 
@@ -84,6 +84,7 @@ Run the pipeline and the tests:
 ```bash
 python -m pipeline.clean         # Step 4: writes data/clean/customers_clean.csv
 python -m pipeline.link          # Step 5: writes data/output/ (pairs, review queue, customers)
+python -m pipeline.golden        # Step 6: writes data/output/customer_master.csv and customer_xref.csv
 pytest                           # all tests
 ```
 

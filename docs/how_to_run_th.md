@@ -621,4 +621,154 @@ pytest tests/test_link.py -v
 
 ## Step 6: Golden record
 
-*(จะเพิ่มเมื่อทำ Step 6 เสร็จ)*
+> อ่านประกอบ: [Golden record](05_golden.md) และ [notebook](../notebooks/04_golden.ipynb)
+
+**เป้าหมายของ step นี้:** สร้างตารางลูกค้าหลัก (1 แถว 1 รหัสต่อลูกค้า) ด้วยตัวเอง
+เข้าใจว่าค่าแต่ละช่องเลือกมาจากไหน และใช้ตารางเชื่อมหาลูกค้าจากรหัสในระบบเดิม
+
+**ก่อนเริ่ม:**
+
+**พิมพ์:**
+```bash
+git restore .
+git pull
+```
+**ควรเห็น:** ไฟล์ใหม่ `pipeline/golden.py`, `tests/test_golden.py`, `notebooks/04_golden.ipynb`
+
+### 6.1 Golden record คืออะไร
+
+ลูกค้า 1 รายอาจมีหลายแถวจากหลายระบบ และแต่ละแถวเขียนไม่เหมือนกัน
+**golden record** คือการรวมเหลือแถวเดียวที่ดีที่สุด โดยมี **กฎเลือกค่า (survivorship)** ทีละช่อง:
+
+| ช่อง | กฎ | เหตุผล |
+|---|---|---|
+| ชื่อ | ERP ก่อน แล้ว POS แล้ว LINE (ไม่ใช้ชื่อเล่นถ้ามีชื่ออื่น) | ERP คือชื่อจดทะเบียน, POS มักเป็นชื่อเจ้าของ, LINE ลูกค้าตั้งเอง |
+| เลขผู้เสียภาษี | จาก ERP | มีแค่ ERP ที่เก็บ |
+| เบอร์โทร | จากแถวล่าสุดที่มีเบอร์ | คนเปลี่ยนเบอร์ เบอร์ล่าสุดน่าจะติดต่อได้ที่สุด |
+| จังหวัด | ค่าที่หลายแถวตรงกัน | พิมพ์ผิดแถวเดียวไม่ควรย้ายจังหวัดลูกค้า |
+
+และสร้าง **รหัสลูกค้าใหม่** (`C000001`, `C000002`, ...) พร้อม **ตารางเชื่อม (xref)**
+ที่บอกว่ารหัสเดิมในแต่ละระบบ (ERP code, POS member ID, LINE user ID) เป็นลูกค้ารหัสไหน
+
+### 6.2 รันสร้างตารางลูกค้าหลัก
+
+**พิมพ์:**
+```bash
+python -m pipeline.golden
+```
+**ควรเห็น:**
+```
+customers                     3,470
+source records mapped         5,233
+customers with a phone        2,592
+customers in 2+ channels      1,333
+customers in all 3 channels     255
+customers with a review pending 127
+```
+**ทำอะไร:** ทำ Step 4 (ทำความสะอาด) และ Step 5 (จับคู่) ใหม่ แล้วรวมแต่ละกลุ่มเป็นแถวเดียว
+ผลลัพธ์อยู่ใน `data/output/`:
+- `customer_master.csv`: ลูกค้า 3,470 แถว แถวละ 1 ราย
+- `customer_xref.csv`: 5,233 แถว บอกว่าแต่ละแถวจากระบบเดิมเป็นลูกค้ารหัสไหน
+
+### 6.3 รัน test
+
+**พิมพ์:**
+```bash
+pytest tests/test_golden.py -v
+```
+**ควรเห็น:** `10 passed`
+
+แล้วรันทั้งหมด **พิมพ์:** `pytest` **ควรเห็น:** `74 passed`
+
+### 6.4 ลองใช้ตารางเชื่อม: หาลูกค้าจากรหัส ERP
+
+สมมติฝ่ายบัญชีถามว่า "ลูกค้า ERP100000 ซื้อทางช่องทางอื่นด้วยไหม"
+
+**พิมพ์:**
+```bash
+python
+```
+แล้วพิมพ์ทีละบรรทัด:
+```python
+import pandas as pd
+master = pd.read_csv("data/output/customer_master.csv", dtype=str)
+xref = pd.read_csv("data/output/customer_xref.csv", dtype=str)
+cid = xref.loc[xref["source_id"] == "ERP100000", "customer_id"].iloc[0]
+cid
+```
+**ควรเห็น:** `'C000003'`
+
+```python
+xref[xref["customer_id"] == cid][["source", "source_id", "name_raw"]]
+```
+**ควรเห็น:** 3 แถว จาก ERP, LINE และ POS ชื่อ `กิตติ แก้วมณี` (ฝั่ง LINE มีอีโมจิต่อท้าย)
+
+```python
+master[master["customer_id"] == cid][["customer_id", "name", "phone", "channels"]]
+```
+**ควรเห็น:** แถวเดียว `C000003  กิตติ แก้วมณี  0816637876  3`
+
+**ตอบฝ่ายบัญชีได้ว่า:** ใช่ ลูกค้ารายนี้อยู่ครบ 3 ช่องทาง ทั้งบัญชีเครดิต, สมาชิกหน้าร้าน และติดตาม LINE
+ลองเปลี่ยน `"ERP100000"` เป็นรหัสอื่นดู เช่น `"M200005"` แล้วพิมพ์ `exit()` เมื่อเสร็จ
+
+### 6.5 ลองเอง: กลับลำดับความสำคัญของชื่อ
+
+1. เปิด `pipeline/golden.py` หาบรรทัด
+   `SOURCE_PRIORITY = {"ERP": 0, "POS": 1, "LINE": 2}` (บรรทัดที่ 32)
+   แก้เป็น `{"ERP": 2, "POS": 1, "LINE": 0}` (ให้ LINE มาก่อน) แล้วบันทึก
+2. **พิมพ์:** `python -m pipeline.golden` แล้วเปิด `data/output/customer_master.csv`
+   หาลูกค้า `C000107` คอลัมน์ `name_source` จะเปลี่ยนจาก `ERP` เป็น `LINE`
+3. **พิมพ์:** `pytest` **ควรเห็น:** `2 failed, 72 passed` test จับได้ว่ากฎเปลี่ยน
+4. คืนค่าเดิม: **พิมพ์:** `git restore pipeline/golden.py` แล้ว `python -m pipeline.golden` และ `pytest` อีกครั้ง
+   ควรกลับมาเป็น `74 passed`
+
+**ได้เรียนอะไร:** ตัวเลขตัวเดียวเปลี่ยนชื่อลูกค้าเกือบทั้งตาราง (ชื่อที่มาจาก ERP ลดจาก 1,445 เหลือ 456 ราย)
+กฎ survivorship จึงเป็นการตัดสินใจทางธุรกิจ ต้องเขียนเหตุผลไว้ (decision log ข้อ 21) และมี test คุม
+
+### 6.6 เปิด notebook
+
+เปิด `notebooks/04_golden.ipynb` แล้วกด **Run All** ตัวเลขที่ควรเห็น:
+
+| Section | ตัวเลขที่ควรเห็น |
+|---|---|
+| 2. One customer, before and after | ลูกค้า `C000107` มี 4 แถว: ERP 2 แถว (เปิดบัญชีซ้ำ), POS ชื่อเจ้าของ, LINE ชื่อร้าน |
+| 3. Where the surviving names come from | ชื่อเล่นอย่างเดียว `489` ราย |
+| 4. What the business gains | `credit customers (ERP) who also walk in (POS) 936`, `now reachable by phone: 47` |
+| 5. Quality checks | ทุกข้อ `True` |
+
+### 6.7 เช็กความเข้าใจ
+
+<details>
+<summary>1. ทำไมชื่อจาก ERP ถึงสำคัญกว่าชื่อจาก POS?</summary>
+
+ERP เก็บชื่อจดทะเบียนบริษัทที่พนักงานเครดิตพิมพ์จากเอกสาร ส่วนที่หน้าร้าน POS ลูกค้ามักให้ชื่อตัวเอง
+ฝ่ายขายและฝ่ายบัญชีรู้จักลูกค้าจากชื่อจดทะเบียน
+</details>
+
+<details>
+<summary>2. ตารางเชื่อม (xref) มีไว้ทำไม ถ้ามีตารางลูกค้าหลักแล้ว?</summary>
+
+แต่ละระบบยังใช้รหัสของตัวเองอยู่ (ERP code, member ID, LINE user ID) ตารางเชื่อมทำให้ทุกระบบหารหัสลูกค้ากลางได้
+โดยไม่ต้องแก้ระบบเดิม
+</details>
+
+<details>
+<summary>3. ทำไมไม่ลบลูกค้า 489 รายที่มีแต่ชื่อเล่นทิ้งไป?</summary>
+
+พวกเขายังเป็นลูกค้าจริง (เช่น ติดตาม LINE อยู่) แค่ระบุตัวตนไม่ได้ เราจึงเก็บไว้และติดธง `name_is_common`
+ให้ทีม CRM รู้ว่าไม่ควรเรียกชื่อนี้ในจดหมาย
+</details>
+
+### ถ้าเจอปัญหา
+
+| อาการ | วิธีแก้ |
+|---|---|
+| `FileNotFoundError: data/output/customer_master.csv` | รัน `python -m pipeline.golden` ก่อน |
+| `git pull` ไม่ยอม เพราะมีไฟล์เปลี่ยน | `git restore .` แล้ว `git pull` ใหม่ |
+| ตัวเลขไม่ตรง | `git status` ดูไฟล์ที่แก้ค้างไว้ แล้ว `git restore <ชื่อไฟล์>` |
+
+---
+
+## Step 7: วัดผล
+
+*(จะเพิ่มเมื่อทำ Step 7 เสร็จ)*
