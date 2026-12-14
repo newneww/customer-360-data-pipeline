@@ -1154,6 +1154,9 @@ pytest tests/test_sql.py -v
    - กด **Create** แล้วรอประมาณ 30 วินาที
    - ถ้าหน้าจอเปิดหน้าอื่น ให้เข้า https://console.cloud.google.com/bigquery ใหม่ แล้วเลือก project ที่เพิ่งสร้างจากเมนูด้านบน
 4. **ตรวจว่าเป็น Sandbox:**
+   หลังสร้าง project หน้าจออาจเปิดมาที่หน้า **Overview** (หน้าแนะนำ BigQuery ไม่มีช่อง Explorer)
+   ให้กดไปที่ **BigQuery Studio** ก่อน (ไอคอนแรกในแถบเมนูซ้าย) หรือเปิด
+   `https://console.cloud.google.com/bigquery?project=<Project ID>`
    **ควรเห็น:** มีคำว่า **SANDBOX** อยู่ที่แถบด้านบนของหน้า BigQuery
    และช่อง **Explorer** ด้านซ้ายมีชื่อ project ของเรา โดยไม่ถูกถามบัตรเครดิตเลย
 5. **จด Project ID:** กดเมนูเลือก project จะเห็นตารางที่มี 2 คอลัมน์ คือ **Name** (`customer360-demo`) และ
