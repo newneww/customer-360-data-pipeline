@@ -4,7 +4,7 @@
 across an ERP, a point-of-sale system and a LINE Official Account into **one customer master with
 one customer ID**, and measures how accurate that matching is.
 
-> Status: **Step 6 of 9 done** (problem and plan, data design, exploration, cleaning, matching, golden record). Built one step at a time; each step is written
+> Status: **Step 7 of 9 done** (problem and plan, data design, exploration, cleaning, matching, golden record, evaluation). Built one step at a time; each step is written
 > up before and after the work.
 
 ## How to read this repo
@@ -46,8 +46,8 @@ Why these targets: see [Problem and plan, section 4](docs/00_problem_and_plan.md
 | 4 | Clean | [docs/03_clean.md](docs/03_clean.md), [code](pipeline/clean.py), [notebook](notebooks/02_clean.ipynb): every value standardised, none lost; 53 tests | ✅ done |
 | 5 | Match | [docs/04_link.md](docs/04_link.md), [code](pipeline/link.py), [notebook](notebooks/03_link.ipynb): 3,470 customers (upper bound), 94 pairs for review | ✅ done |
 | 6 | Golden record | [docs/05_golden.md](docs/05_golden.md), [code](pipeline/golden.py), [notebook](notebooks/04_golden.ipynb): one ID per customer; 38% buy in 2+ channels | ✅ done |
-| 7 | Evaluate | Precision / recall vs. truth, error analysis, quality tests | ⏳ next |
-| 8 | Results | One-command pipeline, CI, answers for the business | |
+| 7 | Evaluate | [docs/06_evaluate.md](docs/06_evaluate.md), [code](pipeline/evaluate.py), [notebook](notebooks/05_evaluate.ipynb): precision 0.998 ✅, recall 0.678 ❌ (data allows at most 0.703); est. 2,888 customers | ✅ done |
+| 8 | Results | One-command pipeline, CI, answers for the business | ⏳ next |
 | 9 | BigQuery (optional) | SQL tables and views | |
 
 ## The data
@@ -85,6 +85,7 @@ Run the pipeline and the tests:
 python -m pipeline.clean         # Step 4: writes data/clean/customers_clean.csv
 python -m pipeline.link          # Step 5: writes data/output/ (pairs, review queue, customers)
 python -m pipeline.golden        # Step 6: writes data/output/customer_master.csv and customer_xref.csv
+python -m pipeline.evaluate      # Step 7: scorecard vs. the answer key, writes data/output/evaluation.csv
 pytest                           # all tests
 ```
 

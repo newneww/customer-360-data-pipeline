@@ -771,4 +771,175 @@ ERP เก็บชื่อจดทะเบียนบริษัทที�
 
 ## Step 7: วัดผล
 
-*(จะเพิ่มเมื่อทำ Step 7 เสร็จ)*
+> อ่านประกอบ: [Evaluate](06_evaluate.md) และ [notebook](../notebooks/05_evaluate.ipynb)
+
+**เป้าหมายของ step นี้:** ให้คะแนนงานของเราด้วยไฟล์เฉลย และเข้าใจว่าตัวไหนไม่ถึงเป้า เพราะอะไร
+พร้อมลองแก้กฎให้ "เดา" ดู เพื่อเห็นว่าทำไมเราไม่ทำแบบนั้น
+
+**ก่อนเริ่ม:**
+
+**พิมพ์:**
+```bash
+git restore .
+git pull
+```
+**ควรเห็น:** ไฟล์ใหม่ `pipeline/evaluate.py`, `tests/test_quality.py`, `notebooks/05_evaluate.ipynb`
+
+### 7.1 Precision กับ Recall คืออะไร
+
+เรานับเป็น **คู่** ลูกค้าที่มี 3 แถว (A, B, C) จะมี 3 คู่: A-B, A-C, B-C
+
+| ตัวชี้วัด | คำถาม | ถ้าต่ำแปลว่า |
+|---|---|---|
+| **Precision** | คู่ที่เรารวมกัน ถูกกี่ % | เรารวมลูกค้าคนละคนเข้าด้วยกัน (อันตราย: ยอดเครดิตไปผิดบัญชี) |
+| **Recall** | คู่ที่เป็นคนเดียวกันจริง เราหาเจอกี่ % | ลูกค้าคนเดียวยังแยกเป็นหลายรหัส (นับลูกค้าเกิน) |
+
+ไฟล์เฉลย `data/truth/` เปิดใช้ **ใน step นี้เท่านั้น** และใช้แค่ให้คะแนน ไม่ใช้ปรับกฎ
+เพราะของจริงไม่มีเฉลย กฎที่ปรับจนได้คะแนนเต็มกับเฉลยจะพังกับข้อมูลจริง
+
+### 7.2 รันการวัดผล
+
+**พิมพ์:**
+```bash
+python -m pipeline.evaluate
+```
+**ควรเห็น:**
+```
+Scorecard
+                                 metric       target         result   met
+                         pair precision      >= 0.98          0.998  True
+                            pair recall       >= 0.9          0.678 False
+                        customers found 2,774 +/- 2% 3,470 (+25.1%) False
+customer count estimate (no answer key) 2,774 +/- 2%  2,888 (+4.1%) False
+                      review queue size <= 200 pairs             94  True
+
+Why true pairs were missed
+cause
+no phone, and a name that identifies nobody    925
+waiting in the review queue                     79
+no phone, and the names differ                  14
+
+False merges: 3 customers mix two true customers
+If the review queue were worked through: recall 0.703, precision 0.997, customers 3,419
+```
+**อ่านผลยังไง:**
+- **Precision 0.998 ผ่าน** รวมถูก 998 ใน 1,000 คู่ ตัวนี้สำคัญที่สุด (รวมผิดคนแย่กว่าหาไม่เจอ)
+- **Recall 0.678 ไม่ผ่าน** แต่ดูสาเหตุ: 925 คู่ไม่มีเบอร์ และชื่อเป็นชื่อเล่นอย่าง `Boss`
+  ไม่มีกฎไหนจับคู่ได้โดยไม่เดา **ไม่มีคู่ไหนเลยที่มีเบอร์ทั้งสองฝั่งแล้วเราพลาด**
+- ต่อให้คนตรวจคิวครบ recall ก็ได้แค่ **0.703** นี่คือ "เพดาน" ของข้อมูลชุดนี้
+- จำนวนลูกค้าประมาณได้ **2,888** (เกินจริง 4.1%) โดยไม่ใช้เฉลย ใกล้กว่า 3,470 มาก
+
+### 7.3 รัน test
+
+**พิมพ์:**
+```bash
+pytest tests/test_quality.py -v
+```
+**ควรเห็น:** `11 passed` (รอประมาณ 20 วินาที เพราะรัน pipeline ทั้งหมดจริง)
+
+แล้วรันทั้งหมด **พิมพ์:** `pytest` **ควรเห็น:** `85 passed`
+
+test ชุดนี้ตรวจ output จริง เช่น รหัสลูกค้าไม่ซ้ำ, ทุกแถว 5,233 แถวมีรหัส 1 รหัส, ไม่มีลูกค้าที่มีเลขผู้เสียภาษี 2 เลข
+และ **precision ต้องไม่ต่ำกว่า 0.98** ถ้าวันหลังมีคนแก้กฎจนรวมผิดคน test จะแดงทันที
+
+### 7.4 ดูคู่ที่หาไม่เจอด้วยตาตัวเอง
+
+**พิมพ์:** `python` แล้วพิมพ์ทีละบรรทัด:
+```python
+import pandas as pd
+m = pd.read_csv("data/output/missed_pairs.csv", dtype=str)
+len(m)
+```
+**ควรเห็น:** `1018`
+
+```python
+m["cause"].value_counts()
+```
+**ควรเห็น:** `925`, `79`, `14` ตรงกับ 7.2
+
+```python
+boss = m[m["right_name"] == "Boss"]
+len(boss)
+boss[["left_source_id", "left_name", "left_phone", "right_name"]].head(3)
+```
+**ควรเห็น:** `33` คู่ และ 3 แถวแรก เช่น `ERP100599  สมบูรณ์กิจฮาร์ดแวร์  0644871160  Boss`
+
+**คิดตาม:** ฝั่งซ้ายมีชื่อร้านและเบอร์ ฝั่งขวาชื่อ `Boss` ไม่มีเบอร์ ถ้าเป็นคุณ จะกล้ารวมไหม?
+มี `Boss` ใน LINE เป็นสิบคน พิมพ์ `exit()` เมื่อเสร็จ
+
+### 7.5 ลองเอง: ให้ pipeline "เดา" ด้วยชื่อทุกชื่อ
+
+ลองดูว่าถ้าเราไล่ตัวเลข recall ด้วยการเชื่อชื่อทุกชื่อ (รวมชื่อเล่นด้วย) จะเกิดอะไรขึ้น
+
+1. เปิด `pipeline/link.py` หาฟังก์ชัน `distinctive_names` บรรทัดสุดท้าย:
+   `    return set(candidates) - shared_by_phones`
+   แก้เป็น `    return set(clean["name_key"].dropna())` แล้วบันทึก
+2. **พิมพ์:** `python -m pipeline.evaluate`
+   **ควรเห็น:**
+   ```
+                            pair precision      >= 0.98          0.805 False
+                               pair recall       >= 0.9          0.741 False
+   ...
+                         review queue size <= 200 pairs           5782 False
+   ...
+   False merges: 153 customers mix two true customers
+   ```
+3. **พิมพ์:** `pytest` **ควรเห็น:** `5 failed, 80 passed` (มี test precision และ test คิวตรวจแดงด้วย)
+4. คืนค่าเดิม: **พิมพ์:** `git restore pipeline/link.py` แล้ว `python -m pipeline.evaluate` และ `pytest`
+   ควรกลับมาเป็น precision `0.998` และ `85 passed`
+
+**ได้เรียนอะไร:** recall เพิ่มแค่ 0.678 → 0.741 แต่ precision ตกจาก 0.998 เหลือ 0.805
+ลูกค้า 153 รายถูกรวมผิดคน และคิวตรวจบวมเป็น 5,782 คู่ (คนตรวจไม่ไหว) นี่คือเหตุผลที่เรา
+**ไม่ปรับกฎเพื่อไล่ recall** (decision log ข้อ 26) ทางแก้จริงคือ **เก็บเบอร์ตอนลูกค้ากดติดตาม LINE OA**
+เพราะ 624 จาก 746 แถวที่ไม่มีหลักฐานมาจาก LINE
+
+### 7.6 เปิด notebook
+
+เปิด `notebooks/05_evaluate.ipynb` แล้วกด **Run All** ตัวเลขที่ควรเห็น:
+
+| Section | ตัวเลขที่ควรเห็น |
+|---|---|
+| ตารางแรก (scorecard) | precision `0.998`, recall `0.678` |
+| 2. The 4 wrong pairs | ลูกค้า 3 รายที่รวมผิด ทุกรายเป็นร้านชื่อซ้ำกันในจังหวัดเดียวกัน |
+| 4. The ceiling | `best possible recall with this data: 0.703` |
+| 5. The review queue | `total 94 74` (ตรวจ 94 คู่ เป็นคนเดียวกันจริง 74) |
+| 6. An estimate without the answer key | `estimate 2,888` และ LINE `624` แถว |
+
+### 7.7 เช็กความเข้าใจ
+
+<details>
+<summary>1. ถ้าต้องเลือก precision 0.998 / recall 0.68 หรือ precision 0.80 / recall 0.74 บริษัทควรเลือกแบบไหน?</summary>
+
+แบบแรก รวมผิดคนทำให้ยอดเครดิต ใบแจ้งหนี้ หรือข้อมูลส่วนบุคคล (PDPA) ไปผิดบัญชี
+ส่วนหาไม่เจอแค่ทำให้นับลูกค้าเกิน ซึ่งเราบอกช่วงที่น่าจะเป็นได้ (2,724–3,470)
+</details>
+
+<details>
+<summary>2. ทำไมไม่ลดเป้า recall จาก 0.90 ให้เหลือ 0.65 จะได้ "ผ่าน"?</summary>
+
+เป้าตั้งไว้ก่อนเห็นข้อมูล ถ้าเปลี่ยนเป้าหลังเห็นผล คนอ่านจะไม่รู้ว่าข้อมูลมีปัญหา
+การรายงานว่า "ไม่ถึง เพราะอะไร และเพดานอยู่ที่ 0.703" มีประโยชน์กับธุรกิจมากกว่า
+</details>
+
+<details>
+<summary>3. ค่าประมาณ 2,888 คำนวณโดยไม่ใช้เฉลยได้ยังไง?</summary>
+
+แถวที่ไม่มีเบอร์และไม่มีชื่อที่บ่งบอกตัวตนมี 746 แถว เราดูแถวที่ <b>มีเบอร์</b> ในระบบเดียวกันว่ากี่ % เป็นลูกค้าที่เจอในระบบอื่นด้วย
+(LINE 79.8%) แล้วเดาว่าแถวที่ไม่มีหลักฐานก็ซ้ำในสัดส่วนเดียวกัน ส่วนที่เหลือคือ "ลูกค้าใหม่" ประมาณ 164 ราย
+2,724 + 164 = 2,888
+</details>
+
+### ถ้าเจอปัญหา
+
+| อาการ | วิธีแก้ |
+|---|---|
+| `FileNotFoundError: data/truth/customer_truth.csv` | รัน `python data/generate.py` เพื่อสร้างไฟล์เฉลยใหม่ |
+| `FileNotFoundError: data/output/missed_pairs.csv` | รัน `python -m pipeline.evaluate` ก่อน |
+| ตัวเลขไม่ตรงกับคู่มือ | `git status` ดูไฟล์ที่แก้ค้างไว้ (เช่น `pipeline/link.py` จากข้อ 7.5) แล้ว `git restore <ชื่อไฟล์>` |
+| `pytest` ช้า | ปกติ `test_quality.py` รัน pipeline ทั้งหมดจริง ใช้เวลาประมาณ 20 วินาที |
+
+---
+
+## Step 8: Pipeline คำสั่งเดียว
+
+*(จะเพิ่มเมื่อทำ Step 8 เสร็จ)*
