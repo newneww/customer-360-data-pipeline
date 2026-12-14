@@ -1,0 +1,38 @@
+# Runs on every push and pull request. Three promises are checked:
+#   1. the data generator gives the same files, byte for byte
+#   2. the whole pipeline runs with one command and gives the same output twice
+#   3. all tests pass
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: The data generator is reproducible
+        run: |
+          python data/generate.py
+          git diff --exit-code data/
+
+      - name: The pipeline runs with one command, and gives the same output twice
+        run: |
+          python -m pipeline.run
+          sha256sum data/clean/*.csv data/output/*.csv > first_run.sha256
+          python -m pipeline.run > /dev/null
+          sha256sum --check --quiet first_run.sha256
+
+      - name: Tests
+        run: pytest

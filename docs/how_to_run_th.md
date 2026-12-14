@@ -940,6 +940,148 @@ boss[["left_source_id", "left_name", "left_phone", "right_name"]].head(3)
 
 ---
 
-## Step 8: Pipeline คำสั่งเดียว
+## Step 8: Pipeline คำสั่งเดียว และคำตอบให้ธุรกิจ
 
-*(จะเพิ่มเมื่อทำ Step 8 เสร็จ)*
+> อ่านประกอบ: [Results](07_results.md)
+
+**เป้าหมายของ step นี้:** รันทั้งโปรเจคด้วยคำสั่งเดียว พิสูจน์ว่ารันซ้ำแล้วได้ผลเหมือนเดิมทุกไบต์
+ดูคำตอบที่ส่งให้แต่ละทีม และรู้จัก CI ที่คอยตรวจงานให้อัตโนมัติทุกครั้งที่ push
+
+**ก่อนเริ่ม:**
+
+**พิมพ์:**
+```bash
+git restore .
+git pull
+```
+**ควรเห็น:** ไฟล์ใหม่ `pipeline/run.py`, `pipeline/results.py`, `tests/test_results.py`, `.github/workflows/ci.yml`
+
+### 8.1 รันทั้งหมดด้วยคำสั่งเดียว
+
+**พิมพ์:**
+```bash
+python -m pipeline.run
+```
+**ควรเห็น:** หัวข้อของแต่ละ step ขึ้นมาทีละอัน (Step 4 ถึง Step 8) พร้อมเวลาที่ใช้ จบด้วย
+```
+Management
+  How many customers do we have?                             about 2,888 (between 2,724 and 3,470)
+Sales
+  Which customers buy in more than one channel?              1,333 (38%)
+  Which credit customers also walk in at a branch?           936
+  Which customers use all three channels?                    255
+CRM
+  How many customers can we call?                            2,592
+  LINE followers who left no phone, now reachable by phone   47
+  Customers known only by a nickname                         489
+Credit control
+  Customers with two or more ERP accounts                    46
+Data team
+  Matches waiting for a person to check                      127 customers
+
+CRM contact list: 2,529 customers with a phone and nothing waiting for review
+Wrote business_answers.csv and crm_contact_list.csv to data/output/
+(0.7 s)
+
+Done: 5 steps in 20 s. Outputs are in data/output/
+```
+**ทำอะไร:** `pipeline/run.py` เรียกคำสั่งที่เคยรันทีละ step (`pipeline.clean`, `pipeline.link`, `pipeline.golden`,
+`pipeline.evaluate`) ต่อกันตามลำดับ แล้วเพิ่ม `pipeline.results` ที่แปลงตัวเลขเป็นคำตอบให้แต่ละทีม
+(เวลาอาจต่างจากนี้เล็กน้อย Step 6 ใช้เวลานานที่สุด)
+
+### 8.2 พิสูจน์ว่ารันซ้ำได้ผลเดิม
+
+`sha256sum` คำนวณ "ลายนิ้วมือ" ของไฟล์ ถ้าไฟล์ต่างกันแม้แต่ตัวอักษรเดียว ลายนิ้วมือจะเปลี่ยนทั้งหมด
+
+**พิมพ์:**
+```bash
+sha256sum data/output/*.csv > first_run.sha256
+python -m pipeline.run > /dev/null
+sha256sum --check first_run.sha256
+```
+**ควรเห็น:** ทุกไฟล์ขึ้นว่า `OK` เช่น `data/output/customer_master.csv: OK`
+
+**ทำอะไร:** เก็บลายนิ้วมือรอบแรก รันใหม่ทั้งหมดแบบไม่แสดงผล (`> /dev/null`) แล้วเทียบ
+ผ่านหมดแปลว่า **คำสั่งเดียว ได้ผลเดิมทุกครั้ง** ตามเป้าข้อสุดท้ายใน Step 1
+ลบไฟล์ทดลองทิ้งด้วย **พิมพ์:** `rm first_run.sha256`
+
+### 8.3 เปิดรายชื่อให้ทีม CRM
+
+เปิด `data/output/crm_contact_list.csv` ใน editor **ควรเห็น:** แถวแรกๆ เป็น
+```
+customer_id,name,phone,province,in_erp,in_pos,in_line,channels
+C000001,สินรุ่งเรืองการช่าง,0942467656,นครราชสีมา,True,True,False,2
+C000002,สมชาย ศรีสุข,0847640210,สงขลา,True,True,False,2
+C000003,กิตติ แก้วมณี,0816637876,กรุงเทพมหานคร,True,True,True,3
+```
+ทั้งหมด 2,529 ราย ลูกค้า 1 ราย มี 1 แถว 1 เบอร์ ทีม CRM ส่งแคมเปญได้โดยไม่ส่งซ้ำร้านเดิม 3 รอบ
+**ทำไมไม่ใช่ 2,592 (ทุกคนที่มีเบอร์)?** เพราะตัดลูกค้า 63 รายที่ยังมีคู่รอคนตรวจออก ข้อมูลของคนกลุ่มนี้อาจเปลี่ยนได้ (decision log ข้อ 32)
+
+### 8.4 รัน test
+
+**พิมพ์:** `pytest` **ควรเห็น:** `87 passed`
+
+### 8.5 CI คืออะไร และดูได้ที่ไหน
+
+**CI (Continuous Integration)** คือให้ GitHub รันคำสั่งตรวจงานให้อัตโนมัติทุกครั้งที่มีคน push
+คำสั่งที่รันเขียนไว้ใน `.github/workflows/ci.yml` ตรวจ 3 อย่าง:
+1. `python data/generate.py` ได้ไฟล์เหมือนเดิมทุกไบต์
+2. `python -m pipeline.run` รัน 2 รอบได้ลายนิ้วมือตรงกัน (แบบเดียวกับข้อ 8.2)
+3. `pytest` ผ่านทั้งหมด
+
+**วิธีดู:** เปิด repo บน GitHub → แท็บ **Actions** → จะเห็นการรันแต่ละครั้ง
+✅ สีเขียว = ผ่าน, ❌ สีแดง = มีอะไรพัง กดเข้าไปดูได้ว่าพังที่ขั้นไหน
+ที่หน้าแรกของ repo ข้างชื่อ commit ล่าสุดก็มีเครื่องหมาย ✅ หรือ ❌ ให้เห็นด้วย
+
+**ทำไมสำคัญ:** คนที่มาอ่าน repo (เช่น HR หรือหัวหน้างาน) เห็นเครื่องหมายเขียวแล้วรู้ทันทีว่างานรันได้จริง
+ไม่ต้องเชื่อคำพูดเรา
+
+### 8.6 ลองเอง: ทำ test ให้พัง (ในเครื่องเท่านั้น ห้าม push)
+
+1. เปิด `tests/test_results.py` หาบรรทัด
+   `    assert list(contacts["customer_id"]) == ["C1", "C2"]`
+   แก้เป็น `["C2", "C1"]` แล้วบันทึก
+2. **พิมพ์:** `pytest` **ควรเห็น:** `1 failed, 86 passed` และข้อความ
+   `AssertionError: assert ['C1', 'C2'] == ['C2', 'C1']`
+3. คืนค่าเดิม: **พิมพ์:** `git restore tests/test_results.py` แล้ว `pytest` อีกครั้ง ควรกลับมาเป็น `87 passed`
+
+**ได้เรียนอะไร:** ถ้า push ตอนที่ test พัง CI บน GitHub จะขึ้น ❌ สีแดงให้ทุกคนเห็น
+จึงควรรัน `pytest` ในเครื่องก่อน push ทุกครั้ง
+
+### 8.7 เช็กความเข้าใจ
+
+<details>
+<summary>1. ผู้บริหารถามว่า "เรามีลูกค้ากี่ราย" ควรตอบว่าอะไร?</summary>
+
+"ประมาณ 2,888 ราย อยู่ในช่วง 2,724 ถึง 3,470" ไม่ใช่ 5,233 เพราะตัวเลขนั้นคือผลรวมของ 3 ระบบ
+ซึ่งนับลูกค้าคนเดียวซ้ำได้ถึง 3 ครั้ง และไม่ใช่ 3,470 เพราะเป็นแค่ขอบบน
+</details>
+
+<details>
+<summary>2. ทำไมต้องให้ CI รัน pipeline 2 รอบ แค่รอบเดียวไม่พอหรือ?</summary>
+
+รอบเดียวบอกได้แค่ว่า "รันได้" แต่ 2 รอบเทียบกันบอกได้ว่า "รันซ้ำได้ผลเดิม"
+ถ้าวันหนึ่งมีโค้ดที่สุ่มหรือเรียงลำดับไม่แน่นอนแอบเข้ามา รหัสลูกค้าอาจเปลี่ยนทุกครั้งที่รัน CI จะจับได้ทันที
+</details>
+
+<details>
+<summary>3. ถ้าบริษัททำได้แค่อย่างเดียว ควรทำอะไรเพื่อให้ข้อมูลลูกค้าดีขึ้นมากที่สุด?</summary>
+
+ขอเบอร์โทรตอนลูกค้ากดติดตาม LINE OA เพราะ 624 จาก 746 แถวที่จับคู่ไม่ได้มาจาก LINE ที่ไม่มีเบอร์
+ปรับโค้ดเท่าไรก็แก้ปัญหานี้ไม่ได้ (Step 7)
+</details>
+
+### ถ้าเจอปัญหา
+
+| อาการ | วิธีแก้ |
+|---|---|
+| `No module named pipeline.run` | `git pull` ยังไม่ได้ หรือไม่ได้อยู่ในโฟลเดอร์ repo ลอง `cd /workspaces/customer-360-data-pipeline` |
+| `sha256sum --check` ขึ้น `FAILED` | `git status` ดูว่ามีไฟล์ที่แก้ค้างไว้ไหม แล้วรัน 8.2 ใหม่ทั้งชุด |
+| แท็บ Actions ว่าง | CI จะเริ่มทำงานตั้งแต่ push ครั้งถัดไปหลังมีไฟล์ `ci.yml` |
+| CI ขึ้น ❌ | กดเข้าไปดูขั้นที่แดง อ่านข้อความ error แล้วลองรันคำสั่งเดียวกันในเครื่อง |
+
+---
+
+## Step 9 (ทางเลือก): BigQuery
+
+*(จะเพิ่มถ้าทำ Step 9 ต้องมี Google Cloud project)*

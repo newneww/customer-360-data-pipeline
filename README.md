@@ -4,14 +4,15 @@
 across an ERP, a point-of-sale system and a LINE Official Account into **one customer master with
 one customer ID**, and measures how accurate that matching is.
 
-> Status: **Step 7 of 9 done** (problem and plan, data design, exploration, cleaning, matching, golden record, evaluation). Built one step at a time; each step is written
+> Status: **Step 8 of 9 done**: the pipeline runs with one command and the business questions are answered
+> ([results](docs/07_results.md)). Step 9 (BigQuery) is optional. Built one step at a time; each step is written
 > up before and after the work.
 
 ## How to read this repo
 
 | If you have… | Read |
 |---|---|
-| 2 minutes | This page |
+| 2 minutes | This page, then the [results](docs/07_results.md): the answers for each team |
 | 10 minutes | [Problem and plan](docs/00_problem_and_plan.md): the business case, success metrics, risks and plan |
 | More | Each step's write-up in [`docs/`](docs/) and the [decision log](docs/decision_log.md) |
 
@@ -47,8 +48,8 @@ Why these targets: see [Problem and plan, section 4](docs/00_problem_and_plan.md
 | 5 | Match | [docs/04_link.md](docs/04_link.md), [code](pipeline/link.py), [notebook](notebooks/03_link.ipynb): 3,470 customers (upper bound), 94 pairs for review | ✅ done |
 | 6 | Golden record | [docs/05_golden.md](docs/05_golden.md), [code](pipeline/golden.py), [notebook](notebooks/04_golden.ipynb): one ID per customer; 38% buy in 2+ channels | ✅ done |
 | 7 | Evaluate | [docs/06_evaluate.md](docs/06_evaluate.md), [code](pipeline/evaluate.py), [notebook](notebooks/05_evaluate.ipynb): precision 0.998 ✅, recall 0.678 ❌ (data allows at most 0.703); est. 2,888 customers | ✅ done |
-| 8 | Results | One-command pipeline, CI, answers for the business | ⏳ next |
-| 9 | BigQuery (optional) | SQL tables and views | |
+| 8 | Results | [docs/07_results.md](docs/07_results.md), [one command](pipeline/run.py), [CI](.github/workflows/ci.yml): about 2,888 customers, 38% in 2+ channels, 2,529 ready to call | ✅ done |
+| 9 | BigQuery (optional) | SQL tables and views | ⏳ optional |
 
 ## The data
 
@@ -79,15 +80,16 @@ pip install -r requirements.txt
 python data/generate.py          # recreates data/raw and data/truth (identical files)
 ```
 
-Run the pipeline and the tests:
+Run the whole pipeline and the tests:
 
 ```bash
-python -m pipeline.clean         # Step 4: writes data/clean/customers_clean.csv
-python -m pipeline.link          # Step 5: writes data/output/ (pairs, review queue, customers)
-python -m pipeline.golden        # Step 6: writes data/output/customer_master.csv and customer_xref.csv
-python -m pipeline.evaluate      # Step 7: scorecard vs. the answer key, writes data/output/evaluation.csv
+python -m pipeline.run           # Steps 4-8 in order; writes data/clean/ and data/output/ (~20 s)
 pytest                           # all tests
 ```
+
+Each step can also be run on its own: `python -m pipeline.clean`, `pipeline.link`,
+`pipeline.golden`, `pipeline.evaluate`, `pipeline.results`. Every push runs the same commands in
+[CI](.github/workflows/ci.yml), which also checks that two runs give identical files.
 
 ## Stack
 
