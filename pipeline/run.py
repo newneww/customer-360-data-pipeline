@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import time
 
-from pipeline import clean, evaluate, golden, link, results
+from pipeline import clean, evaluate, export_bigquery, golden, link, results
 
 STEPS = [
     ("Step 4: clean", clean.main),
@@ -18,6 +18,7 @@ STEPS = [
     ("Step 6: golden record", golden.main),
     ("Step 7: evaluate", evaluate.main),
     ("Step 8: business answers", results.main),
+    ("Step 9: export for BigQuery", export_bigquery.main),
 ]
 
 

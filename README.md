@@ -4,8 +4,8 @@
 across an ERP, a point-of-sale system and a LINE Official Account into **one customer master with
 one customer ID**, and measures how accurate that matching is.
 
-> Status: **Step 8 of 9 done**: the pipeline runs with one command and the business questions are answered
-> ([results](docs/07_results.md)). Step 9 (BigQuery) is optional. Built one step at a time; each step is written
+> Status: **all 9 steps done**: the pipeline runs with one command, the business questions are answered
+> ([results](docs/07_results.md)), and the customer master is ready for [BigQuery](docs/08_bigquery.md). Built one step at a time; each step is written
 > up before and after the work.
 
 ## How to read this repo
@@ -49,7 +49,7 @@ Why these targets: see [Problem and plan, section 4](docs/00_problem_and_plan.md
 | 6 | Golden record | [docs/05_golden.md](docs/05_golden.md), [code](pipeline/golden.py), [notebook](notebooks/04_golden.ipynb): one ID per customer; 38% buy in 2+ channels | ✅ done |
 | 7 | Evaluate | [docs/06_evaluate.md](docs/06_evaluate.md), [code](pipeline/evaluate.py), [notebook](notebooks/05_evaluate.ipynb): precision 0.998 ✅, recall 0.678 ❌ (data allows at most 0.703); est. 2,888 customers | ✅ done |
 | 8 | Results | [docs/07_results.md](docs/07_results.md), [one command](pipeline/run.py), [CI](.github/workflows/ci.yml): about 2,888 customers, 38% in 2+ channels, 2,529 ready to call | ✅ done |
-| 9 | BigQuery (optional) | SQL tables and views | ⏳ optional |
+| 9 | BigQuery | [docs/08_bigquery.md](docs/08_bigquery.md), [SQL](sql/), [export](pipeline/export_bigquery.py): 2 tables, 5 business views, tested in CI | ✅ done |
 
 ## The data
 
@@ -83,13 +83,19 @@ python data/generate.py          # recreates data/raw and data/truth (identical 
 Run the whole pipeline and the tests:
 
 ```bash
-python -m pipeline.run           # Steps 4-8 in order; writes data/clean/ and data/output/ (~20 s)
+python -m pipeline.run           # Steps 4-9 in order; writes data/clean/ and data/output/ (~30 s)
 pytest                           # all tests
 ```
 
 Each step can also be run on its own: `python -m pipeline.clean`, `pipeline.link`,
-`pipeline.golden`, `pipeline.evaluate`, `pipeline.results`. Every push runs the same commands in
+`pipeline.golden`, `pipeline.evaluate`, `pipeline.results`, `pipeline.export_bigquery`. Every push runs the same commands in
 [CI](.github/workflows/ci.yml), which also checks that two runs give identical files.
+
+Load into Google BigQuery (optional, needs a Google Cloud project; the free BigQuery Sandbox works):
+
+```bash
+bash sql/load_bigquery.sh <your-project-id>   # or upload in the console: see the Thai guide, Step 9
+```
 
 ## Stack
 

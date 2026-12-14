@@ -30,7 +30,7 @@ jobs:
       - name: The pipeline runs with one command, and gives the same output twice
         run: |
           python -m pipeline.run
-          sha256sum data/clean/*.csv data/output/*.csv > first_run.sha256
+          sha256sum data/clean/*.csv data/output/*.csv data/output/bigquery/* > first_run.sha256
           python -m pipeline.run > /dev/null
           sha256sum --check --quiet first_run.sha256
 

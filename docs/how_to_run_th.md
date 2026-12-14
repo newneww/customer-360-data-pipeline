@@ -962,7 +962,7 @@ git pull
 ```bash
 python -m pipeline.run
 ```
-**ควรเห็น:** หัวข้อของแต่ละ step ขึ้นมาทีละอัน (Step 4 ถึง Step 8) พร้อมเวลาที่ใช้ จบด้วย
+**ควรเห็น:** หัวข้อของแต่ละ step ขึ้นมาทีละอัน (Step 4 ถึง Step 9) พร้อมเวลาที่ใช้ ช่วง Step 8 เป็นแบบนี้
 ```
 Management
   How many customers do we have?                             about 2,888 (between 2,724 and 3,470)
@@ -983,7 +983,11 @@ CRM contact list: 2,529 customers with a phone and nothing waiting for review
 Wrote business_answers.csv and crm_contact_list.csv to data/output/
 (0.7 s)
 
-Done: 5 steps in 20 s. Outputs are in data/output/
+======================================================================
+Step 9: export for BigQuery
+======================================================================
+...
+Done: 6 steps in 30 s. Outputs are in data/output/
 ```
 **ทำอะไร:** `pipeline/run.py` เรียกคำสั่งที่เคยรันทีละ step (`pipeline.clean`, `pipeline.link`, `pipeline.golden`,
 `pipeline.evaluate`) ต่อกันตามลำดับ แล้วเพิ่ม `pipeline.results` ที่แปลงตัวเลขเป็นคำตอบให้แต่ละทีม
@@ -1019,7 +1023,7 @@ C000003,กิตติ แก้วมณี,0816637876,กรุงเทพ�
 
 ### 8.4 รัน test
 
-**พิมพ์:** `pytest` **ควรเห็น:** `87 passed`
+**พิมพ์:** `pytest` **ควรเห็น:** `96 passed` (รวม test ของ Step 9 แล้ว)
 
 ### 8.5 CI คืออะไร และดูได้ที่ไหน
 
@@ -1041,9 +1045,9 @@ C000003,กิตติ แก้วมณี,0816637876,กรุงเทพ�
 1. เปิด `tests/test_results.py` หาบรรทัด
    `    assert list(contacts["customer_id"]) == ["C1", "C2"]`
    แก้เป็น `["C2", "C1"]` แล้วบันทึก
-2. **พิมพ์:** `pytest` **ควรเห็น:** `1 failed, 86 passed` และข้อความ
+2. **พิมพ์:** `pytest` **ควรเห็น:** `1 failed, 95 passed` และข้อความ
    `AssertionError: assert ['C1', 'C2'] == ['C2', 'C1']`
-3. คืนค่าเดิม: **พิมพ์:** `git restore tests/test_results.py` แล้ว `pytest` อีกครั้ง ควรกลับมาเป็น `87 passed`
+3. คืนค่าเดิม: **พิมพ์:** `git restore tests/test_results.py` แล้ว `pytest` อีกครั้ง ควรกลับมาเป็น `96 passed`
 
 **ได้เรียนอะไร:** ถ้า push ตอนที่ test พัง CI บน GitHub จะขึ้น ❌ สีแดงให้ทุกคนเห็น
 จึงควรรัน `pytest` ในเครื่องก่อน push ทุกครั้ง
@@ -1082,6 +1086,169 @@ C000003,กิตติ แก้วมณี,0816637876,กรุงเทพ�
 
 ---
 
-## Step 9 (ทางเลือก): BigQuery
+## Step 9: BigQuery
 
-*(จะเพิ่มถ้าทำ Step 9 ต้องมี Google Cloud project)*
+> อ่านประกอบ: [BigQuery](08_bigquery.md)
+
+**เป้าหมายของ step นี้:** เอาตารางลูกค้าหลักขึ้น **Google BigQuery** ให้คนอื่นใช้ SQL ถามข้อมูลได้เองโดยไม่ต้องใช้ Python
+ใช้ **BigQuery Sandbox** ซึ่งฟรี และไม่ต้องใส่บัตรเครดิต
+
+**ก่อนเริ่ม:**
+
+**พิมพ์:**
+```bash
+git restore .
+git pull
+```
+**ควรเห็น:** ไฟล์ใหม่ `pipeline/export_bigquery.py`, `tests/test_sql.py`, `tests/conftest.py` และโฟลเดอร์ `sql/`
+
+### 9.1 BigQuery คืออะไร และเราจะเอาอะไรขึ้นไป
+
+BigQuery คือฐานข้อมูลบน cloud ของ Google ที่ใช้ SQL ถามข้อมูลได้ เหมาะกับให้นักวิเคราะห์หลายคนใช้ข้อมูลชุดเดียวกัน
+เราเอาขึ้น 2 ตาราง ใน dataset ชื่อ `customer360`:
+
+| ตาราง | จำนวนแถว | มีอะไร |
+|---|---|---|
+| `customer_master` | 3,470 | ลูกค้า 1 แถวต่อราย (จาก Step 6) |
+| `customer_xref` | 5,233 | รหัสเดิมจากแต่ละระบบ → รหัสลูกค้ากลาง |
+
+แล้วสร้าง **view** 5 ตัว (view = query ที่บันทึกไว้ เรียกใช้เหมือนตาราง) เช่น `crm_contacts`, `duplicate_erp_accounts`
+
+### 9.2 สร้างไฟล์สำหรับ BigQuery และทดสอบ SQL ในเครื่อง
+
+**พิมพ์:**
+```bash
+python -m pipeline.run
+ls data/output/bigquery
+```
+**ควรเห็น:**
+```
+customer_master.csv  customer_master.schema.json  customer_xref.csv  customer_xref.schema.json
+```
+**ทำอะไร:** step สุดท้ายของ pipeline (`Step 9: export for BigQuery`) เขียนไฟล์ CSV ที่ BigQuery อ่านได้ไม่มีปัญหา
+และไฟล์ `.schema.json` ที่บอกชนิดของแต่ละคอลัมน์ เช่น `phone` เป็นข้อความ (STRING) เลข 0 ข้างหน้าจะได้ไม่หาย
+
+**พิมพ์:**
+```bash
+pytest tests/test_sql.py -v
+```
+**ควรเห็น:** `9 passed`
+
+**ทำอะไร:** test นี้เอา view ใน `sql/02_views.sql` มารันจริงในฐานข้อมูล SQLite ในเครื่อง แล้วเทียบตัวเลขกับ Python
+เช่น `crm_contacts` ต้องได้ 2,529 ราย เท่ากับ Step 8 แปลว่า SQL ถูกก่อนจะเอาขึ้น BigQuery
+
+### 9.3 เปิด BigQuery Sandbox (ครั้งเดียว)
+
+1. เปิด https://console.cloud.google.com/bigquery แล้วล็อกอินด้วยบัญชี Google
+2. ถ้าเป็นครั้งแรก จะมีให้ยอมรับเงื่อนไข และให้ **สร้าง project** (ตั้งชื่ออะไรก็ได้ เช่น `customer360-demo`)
+   ไม่ต้องเปิด billing และไม่ต้องใส่บัตรเครดิต มุมบนจะขึ้นคำว่า **Sandbox**
+3. จด **Project ID** ไว้ (ดูได้จากเมนูเลือก project ด้านบน เช่น `customer360-demo-123456`)
+
+### 9.4 ดาวน์โหลดไฟล์จาก Codespaces มาที่เครื่อง
+
+ในแถบ Explorer ซ้ายมือของ Codespaces เปิดโฟลเดอร์ `data/output/bigquery/`
+**คลิกขวา** ที่ `customer_master.csv` → **Download** ทำแบบเดียวกันกับ `customer_xref.csv`
+
+### 9.5 สร้าง dataset
+
+1. ใน BigQuery ช่อง **Explorer** ซ้ายมือ กดจุด 3 จุด (⋮) ข้างชื่อ project → **Create dataset**
+2. **Dataset ID:** `customer360` (ต้องสะกดตรงนี้ เพราะ view อ้างชื่อนี้)
+3. **Location type:** Region → `asia-southeast1 (Singapore)` (ถ้าไม่มีให้เลือก ใช้ `US` ก็ได้)
+4. กด **Create dataset**
+
+### 9.6 อัปโหลดตาราง (ทำ 2 ครั้ง: customer_master และ customer_xref)
+
+1. กดจุด 3 จุดข้าง `customer360` → **Create table**
+2. **Create table from:** Upload → **Select file:** เลือก `customer_master.csv` ที่ดาวน์โหลดมา → **File format:** CSV
+3. **Table:** `customer_master`
+4. **Schema:** เปิด **Edit as text** แล้ววางเนื้อหาของไฟล์ `data/output/bigquery/customer_master.schema.json`
+   (เปิดไฟล์ใน Codespaces → Ctrl+A → Ctrl+C แล้ววาง)
+5. เปิด **Advanced options** → **Header rows to skip:** `1`
+6. กด **Create table**
+
+ทำซ้ำกับ `customer_xref.csv` (ชื่อตาราง `customer_xref` และใช้ schema จาก `customer_xref.schema.json`)
+
+**ควรเห็น:** ใต้ `customer360` มี 2 ตาราง กดที่ตาราง → แท็บ **Details** → `Number of rows`:
+`customer_master` = **3,470**, `customer_xref` = **5,233**
+
+### 9.7 สร้าง view
+
+1. กด **+** (Compose new query) เปิด query editor
+2. เปิดไฟล์ `sql/02_views.sql` ใน Codespaces คัดลอกทั้งหมด วางใน editor แล้วกด **Run**
+3. **ควรเห็น:** ใต้ `customer360` มี view เพิ่มมา 5 ตัว: `crm_contacts`, `customer_channel_summary`,
+   `dim_customer`, `duplicate_erp_accounts`, `province_summary`
+
+### 9.8 ถามข้อมูลด้วย SQL
+
+เปิด `sql/03_example_queries.sql` คัดลอกทีละ query (ตั้งแต่ `SELECT` ถึง `;`) มาวางแล้วกด **Run**
+
+**Query 1: ลูกค้าแยกตามช่องทาง ควรเห็น:**
+
+| channel_mix | customers |
+|---|---|
+| POS only | 902 |
+| LINE only | 848 |
+| ERP + POS | 681 |
+| ERP only | 387 |
+| POS + LINE | 275 |
+| ERP + POS + LINE | 255 |
+| ERP + LINE | 122 |
+
+**Query 3: จังหวัดที่ลูกค้าซื้อหลายช่องทางมากที่สุด** แถวแรกควรเป็น `นครราชสีมา  219  100  0.457`
+
+**Query 4: บัญชี ERP ซ้ำ** ควรได้ **46** แถว แถวแรก `C000032  ทองธนาก่อสร้าง  3445228426552  2`
+
+**Query 5: หาลูกค้าจากรหัส ERP100000** ควรได้ 3 แถว (ERP, LINE, POS) ของ `C000003  กิตติ แก้วมณี` ตรงกับ Step 6 ข้อ 6.4
+
+**ลองเอง:** เขียน query เองว่า "ลูกค้าที่มีแค่ชื่อเล่นมีกี่ราย"
+```sql
+SELECT COUNT(*) FROM customer360.dim_customer WHERE name_is_common;
+```
+**ควรเห็น:** `489`
+
+### 9.9 (ทางเลือก) โหลดด้วยคำสั่งเดียว
+
+ถ้าเครื่องมี Google Cloud CLI และล็อกอินแล้ว (`gcloud auth login`) ใช้สคริปต์แทนข้อ 9.4–9.7 ได้:
+```bash
+bash sql/load_bigquery.sh <project-id>
+```
+หรือใช้ **Cloud Shell** (ปุ่ม `>_` มุมขวาบนของ Google Cloud console มี `bq` พร้อมใช้) แล้วอัปโหลดโฟลเดอร์ repo ขึ้นไป
+*หมายเหตุ: ผมทดสอบ SQL ด้วย SQLite และตรวจ syntax ของสคริปต์แล้ว แต่ยังไม่ได้รันสคริปต์กับ BigQuery จริง
+เพราะต้องใช้บัญชี Google Cloud ของคุณ ถ้าเจอ error ส่งข้อความมาได้เลย*
+
+### 9.10 เช็กความเข้าใจ
+
+<details>
+<summary>1. ทำไม phone ต้องเป็น STRING ไม่ใช่ตัวเลข?</summary>
+
+ถ้าเป็นตัวเลข `0816637876` จะกลายเป็น `816637876` เพราะตัวเลขไม่มีเลข 0 นำหน้า
+และเราไม่เคยเอาเบอร์โทรมาบวกลบกัน มันคือข้อความที่บังเอิญเป็นตัวเลข
+</details>
+
+<details>
+<summary>2. view ต่างจากตารางยังไง?</summary>
+
+ตารางเก็บข้อมูลจริง ส่วน view เก็บแค่ query ทุกครั้งที่เรียก view จะคำนวณจากตารางใหม่
+ถ้าวันหลังโหลดข้อมูลใหม่เข้าตาราง ตัวเลขใน view จะอัปเดตเองโดยไม่ต้องแก้อะไร
+</details>
+
+<details>
+<summary>3. CI ไม่มี BigQuery แล้วเรารู้ได้ยังไงว่า SQL ถูก?</summary>
+
+เราเขียน view ด้วย SQL มาตรฐานที่ SQLite รันได้ด้วย แล้วให้ `tests/test_sql.py` รัน view จริงบนข้อมูลจริง
+เทียบตัวเลขกับ Python ทุกครั้งที่ push
+</details>
+
+### ถ้าเจอปัญหา
+
+| อาการ | วิธีแก้ |
+|---|---|
+| ตอนสร้างตาราง error เรื่อง `Could not parse 'customer_id' as ...` | ลืมตั้ง **Header rows to skip** = `1` |
+| เบอร์โทรใน BigQuery ไม่มีเลข 0 ข้างหน้า | ไม่ได้ใช้ schema จากไฟล์ (เลือก Auto detect) ลบตารางแล้วสร้างใหม่ด้วย **Edit as text** |
+| Run view แล้วขึ้น `Not found: Dataset ...:customer360` | ชื่อ dataset ต้องเป็น `customer360` ตรงตัว |
+| ตารางหายไปหลังผ่านไป 2 เดือน | ปกติของ Sandbox ตารางหมดอายุใน 60 วัน โหลดใหม่ตามข้อ 9.6 |
+| ไม่เห็นไฟล์ใน `data/output/bigquery/` | รัน `python -m pipeline.run` ก่อน |
+
+---
+
+🎉 **จบโปรเจคครบ 9 step แล้ว** ตอนนี้คุณรันทุกอย่างเองได้ตั้งแต่สร้างข้อมูลจนถึงขึ้น BigQuery

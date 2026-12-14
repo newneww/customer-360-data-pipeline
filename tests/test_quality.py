@@ -6,9 +6,8 @@ tests run the whole pipeline once on data/raw/ and check promises a CRM team rel
 import pandas as pd
 import pytest
 
-from pipeline.clean import PROVINCE_ALIASES, load_raw
+from pipeline.clean import PROVINCE_ALIASES
 from pipeline.evaluate import TARGETS, evaluate, load_truth, pair_metrics
-from pipeline.golden import build
 
 
 # ---------------------------------------------------------------------------
@@ -35,18 +34,8 @@ def test_nothing_merged_has_full_precision_and_zero_recall():
 
 
 # ---------------------------------------------------------------------------
-# The real output
+# The real output (fixtures `raw` and `golden` are in conftest.py)
 # ---------------------------------------------------------------------------
-
-@pytest.fixture(scope="module")
-def raw():
-    return load_raw()
-
-
-@pytest.fixture(scope="module")
-def golden(raw):
-    return build(raw)
-
 
 @pytest.fixture(scope="module")
 def result(raw):
