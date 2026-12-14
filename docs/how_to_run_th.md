@@ -1137,12 +1137,29 @@ pytest tests/test_sql.py -v
 **ทำอะไร:** test นี้เอา view ใน `sql/02_views.sql` มารันจริงในฐานข้อมูล SQLite ในเครื่อง แล้วเทียบตัวเลขกับ Python
 เช่น `crm_contacts` ต้องได้ 2,529 ราย เท่ากับ Step 8 แปลว่า SQL ถูกก่อนจะเอาขึ้น BigQuery
 
-### 9.3 เปิด BigQuery Sandbox (ครั้งเดียว)
+### 9.3 สมัคร BigQuery Sandbox (ครั้งเดียว)
 
-1. เปิด https://console.cloud.google.com/bigquery แล้วล็อกอินด้วยบัญชี Google
-2. ถ้าเป็นครั้งแรก จะมีให้ยอมรับเงื่อนไข และให้ **สร้าง project** (ตั้งชื่ออะไรก็ได้ เช่น `customer360-demo`)
-   ไม่ต้องเปิด billing และไม่ต้องใส่บัตรเครดิต มุมบนจะขึ้นคำว่า **Sandbox**
-3. จด **Project ID** ไว้ (ดูได้จากเมนูเลือก project ด้านบน เช่น `customer360-demo-123456`)
+**Sandbox คืออะไร:** โหมดฟรีของ BigQuery ที่ไม่ต้องใส่บัตรเครดิต
+ข้อจำกัดคือพื้นที่เก็บข้อมูล 10 GB, query ได้ 1 TB ต่อเดือน และตาราง/view จะ **หมดอายุใน 60 วัน**
+ข้อมูลของเรามีไม่ถึง 1 MB จึงเหลือเฟือ
+
+**ก่อนเริ่ม:** ใช้ **Gmail ส่วนตัว** บัญชีของบริษัทหรือมหาวิทยาลัยอาจถูกผู้ดูแลระบบปิดสิทธิ์สร้าง project
+
+1. **เปิดหน้า BigQuery:** ไปที่ https://console.cloud.google.com/bigquery แล้วล็อกอินด้วย Gmail
+2. **ยอมรับเงื่อนไข (ครั้งแรกเท่านั้น):** เลือก **Country: Thailand** ติ๊กยอมรับ **Terms of Service** แล้วกด **Agree and continue**
+   - ถ้ามีป้ายชวน **"Start free trial"** หรือ **"Free trial $300"** ให้ **ข้าม** ไม่ต้องกด เพราะต้องใส่บัตรเครดิต
+3. **สร้าง project:**
+   - กดเมนูเลือก project ที่แถบบนสุด (ข้างโลโก้ Google Cloud) → **New project**
+   - **Project name:** `customer360-demo` ส่วน **Location / Organization** ปล่อยเป็น **No organization**
+   - กด **Create** แล้วรอประมาณ 30 วินาที
+   - ถ้าหน้าจอเปิดหน้าอื่น ให้เข้า https://console.cloud.google.com/bigquery ใหม่ แล้วเลือก project ที่เพิ่งสร้างจากเมนูด้านบน
+4. **ตรวจว่าเป็น Sandbox:**
+   **ควรเห็น:** มีคำว่า **SANDBOX** อยู่ที่แถบด้านบนของหน้า BigQuery
+   และช่อง **Explorer** ด้านซ้ายมีชื่อ project ของเรา โดยไม่ถูกถามบัตรเครดิตเลย
+5. **จด Project ID:** กดเมนูเลือก project จะเห็นตารางที่มี 2 คอลัมน์ คือ **Name** (`customer360-demo`) และ
+   **ID** (เช่น `customer360-demo-482113`) ใช้ **ID** ตอนที่ต้องระบุ project เช่นในข้อ 9.9
+
+**ทำอะไร:** ตอนนี้เรามี project ว่างๆ 1 อันที่ใช้ BigQuery ได้ฟรี ข้อถัดไปจะเอาข้อมูลขึ้นไป
 
 ### 9.4 ดาวน์โหลดไฟล์จาก Codespaces มาที่เครื่อง
 
@@ -1248,6 +1265,9 @@ bash sql/load_bigquery.sh <project-id>
 | Run view แล้วขึ้น `Not found: Dataset ...:customer360` | ชื่อ dataset ต้องเป็น `customer360` ตรงตัว |
 | ตารางหายไปหลังผ่านไป 2 เดือน | ปกติของ Sandbox ตารางหมดอายุใน 60 วัน โหลดใหม่ตามข้อ 9.6 |
 | ไม่เห็นไฟล์ใน `data/output/bigquery/` | รัน `python -m pipeline.run` ก่อน |
+| ระบบถามบัตรเครดิต | กดไปที่ Free trial หรือ Billing ให้ย้อนกลับ แล้วเข้า https://console.cloud.google.com/bigquery ตรงๆ |
+| สร้าง project ไม่ได้ (`You don't have permission`) | บัญชีบริษัทหรือมหาวิทยาลัยถูกปิดสิทธิ์ ให้ล็อกอินด้วย Gmail ส่วนตัว |
+| ไม่เห็นคำว่า SANDBOX | project นั้นผูก billing ไว้แล้ว (ยังใช้ได้ แต่อาจมีค่าใช้จ่าย) ให้สร้าง project ใหม่โดยไม่เลือก billing |
 
 ---
 
