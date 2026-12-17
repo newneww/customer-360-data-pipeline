@@ -37,9 +37,9 @@ def db(exported):
     for table, columns in SCHEMAS.items():
         df = pd.read_csv(exported / f"{table}.csv", dtype=str, keep_default_na=False, na_values=[""])
         for name, kind, *_ in columns:
-            if kind == "BOOL":
+            if kind == "BOOLEAN":
                 df[name] = df[name].map({"true": 1, "false": 0})
-            elif kind == "INT64":
+            elif kind == "INTEGER":
                 df[name] = df[name].astype(int)
         df.to_sql(table, con, index=False)
     con.executescript(for_sqlite((SQL / "02_views.sql").read_text(encoding="utf-8")))
@@ -72,7 +72,18 @@ def test_schema_files_match_the_ddl(exported):
         block = ddl[ddl.index(f"customer360.{table} ("):]
         block = block[:block.index("\n)")]
         columns = re.findall(r"^\s+(\w+)\s+(STRING|BOOL|INT64|DATE)", block, flags=re.M)
-        assert columns == [(c["name"], c["type"]) for c in schema]
+        # SQL says BOOL/INT64; schema files use the legacy names BOOLEAN/INTEGER (same types).
+        legacy = {"BOOL": "BOOLEAN", "INT64": "INTEGER"}
+        assert [(n, legacy.get(t, t)) for n, t in columns] == [(c["name"], c["type"]) for c in schema]
+
+
+def test_schema_types_are_accepted_by_the_console(exported):
+    # The console's "Edit as text" box rejects BOOL and INT64 ("Invalid type BOOL").
+    accepted = {"STRING", "BYTES", "INTEGER", "FLOAT", "NUMERIC", "BIGNUMERIC", "BOOLEAN",
+                "TIMESTAMP", "DATE", "TIME", "DATETIME", "GEOGRAPHY", "RECORD", "RANGE", "JSON"}
+    for table in SCHEMAS:
+        schema = json.loads((exported / f"{table}.schema.json").read_text(encoding="utf-8"))
+        assert {c["type"] for c in schema} <= accepted
 
 
 def test_dim_customer_has_one_row_per_customer(db, golden):

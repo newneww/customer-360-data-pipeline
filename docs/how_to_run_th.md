@@ -1273,6 +1273,7 @@ bash sql/load_bigquery.sh <project-id>
 | ไม่เห็นไฟล์ใน `data/output/bigquery/` | รัน `python -m pipeline.run` ก่อน |
 | ระบบถามบัตรเครดิต | กดไปที่ Free trial หรือ Billing ให้ย้อนกลับ แล้วเข้า https://console.cloud.google.com/bigquery ตรงๆ |
 | สร้าง project ไม่ได้ (`You don't have permission`) | บัญชีบริษัทหรือมหาวิทยาลัยถูกปิดสิทธิ์ ให้ล็อกอินด้วย Gmail ส่วนตัว |
+| `Invalid type BOOL` ตอนวาง schema | ไฟล์ schema เก่าใช้ชื่อ `BOOL`/`INT64` ซึ่งกล่อง Edit as text ไม่รับ ให้ `git pull` แล้วรัน `python -m pipeline.run` ใหม่ (ไฟล์ใหม่ใช้ `BOOLEAN`/`INTEGER`) หรือแก้ในกล่องเองด้วย Ctrl+H |
 | ไม่เห็นคำว่า SANDBOX | project นั้นผูก billing ไว้แล้ว (ยังใช้ได้ แต่อาจมีค่าใช้จ่าย) ให้สร้าง project ใหม่โดยไม่เลือก billing |
 
 ---

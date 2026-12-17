@@ -31,18 +31,18 @@ SCHEMAS = {
         ("customer_id", "STRING", "REQUIRED", "Shared customer ID, C000001 ... ordered by first record date"),
         ("name", "STRING", "NULLABLE", "Best name: ERP > POS > LINE, nicknames last"),
         ("name_source", "STRING", "NULLABLE", "System the name came from: ERP, POS or LINE"),
-        ("name_is_common", "BOOL", "NULLABLE", "True if the only name is a nickname such as Boss: do not use in letters"),
+        ("name_is_common", "BOOLEAN", "NULLABLE", "True if the only name is a nickname such as Boss: do not use in letters"),
         ("phone", "STRING", "NULLABLE", "Most recent phone, 10 digits starting with 0"),
         ("tax_id", "STRING", "NULLABLE", "13-digit tax ID from the ERP"),
         ("province", "STRING", "NULLABLE", "Province most records agree on (official Thai name)"),
-        ("in_erp", "BOOL", "REQUIRED", "Has at least one ERP credit account"),
-        ("in_pos", "BOOL", "REQUIRED", "Is a POS member at a branch"),
-        ("in_line", "BOOL", "REQUIRED", "Follows the LINE Official Account"),
-        ("channels", "INT64", "REQUIRED", "Number of systems the customer appears in (1-3)"),
-        ("records", "INT64", "REQUIRED", "Number of source records behind this customer"),
+        ("in_erp", "BOOLEAN", "REQUIRED", "Has at least one ERP credit account"),
+        ("in_pos", "BOOLEAN", "REQUIRED", "Is a POS member at a branch"),
+        ("in_line", "BOOLEAN", "REQUIRED", "Follows the LINE Official Account"),
+        ("channels", "INTEGER", "REQUIRED", "Number of systems the customer appears in (1-3)"),
+        ("records", "INTEGER", "REQUIRED", "Number of source records behind this customer"),
         ("first_seen", "DATE", "REQUIRED", "Earliest record date in any system"),
         ("last_seen", "DATE", "REQUIRED", "Latest record date in any system"),
-        ("review_pending", "BOOL", "REQUIRED", "A possible match is waiting in the review queue"),
+        ("review_pending", "BOOLEAN", "REQUIRED", "A possible match is waiting in the review queue"),
     ],
     "customer_xref": [
         ("source", "STRING", "REQUIRED", "Source system: ERP, POS or LINE"),
@@ -62,7 +62,7 @@ def to_bigquery(df: pd.DataFrame, table: str) -> pd.DataFrame:
     """Order the columns as the schema says and write booleans the way BigQuery reads them."""
     out = df[[name for name, *_ in SCHEMAS[table]]].copy()
     for name, kind, *_ in SCHEMAS[table]:
-        if kind == "BOOL":
+        if kind == "BOOLEAN":
             out[name] = out[name].map(lambda v: None if pd.isna(v) else str(v).lower())
     return out
 
