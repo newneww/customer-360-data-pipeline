@@ -1179,6 +1179,7 @@ pytest tests/test_sql.py -v
 ### 9.6 อัปโหลดตาราง (ทำ 2 ครั้ง: customer_master และ customer_xref)
 
 1. กดจุด 3 จุดข้าง `customer360` → **Create table**
+   (หรือกดที่ `customer360` แล้วกดปุ่ม **Create Table** ที่หัวหน้า dataset)
 2. **Create table from:** Upload → **Select file:** เลือก `customer_master.csv` ที่ดาวน์โหลดมา → **File format:** CSV
 3. **Table:** `customer_master`
 4. **Schema:** เปิด **Edit as text** แล้ววางเนื้อหาของไฟล์ `data/output/bigquery/customer_master.schema.json`
