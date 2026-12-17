@@ -1185,6 +1185,8 @@ pytest tests/test_sql.py -v
 4. **Schema:** เปิด **Edit as text** แล้ววางเนื้อหาของไฟล์ `data/output/bigquery/customer_master.schema.json`
    (เปิดไฟล์ใน Codespaces → Ctrl+A → Ctrl+C แล้ววาง)
 5. เปิด **Advanced options** → **Header rows to skip:** `1`
+   (ช่องนี้อยู่ค่อนไปทางล่างของ Advanced options ค่าเริ่มต้นเป็น `0` ต้องเปลี่ยนเป็น `1`
+   ส่วนช่องอื่นปล่อยตามค่าเริ่มต้นได้ทั้งหมด)
 6. กด **Create table**
 
 ทำซ้ำกับ `customer_xref.csv` (ชื่อตาราง `customer_xref` และใช้ schema จาก `customer_xref.schema.json`)
