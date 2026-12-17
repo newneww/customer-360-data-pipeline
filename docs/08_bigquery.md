@@ -62,9 +62,12 @@ The numbers the views return, checked by `tests/test_sql.py` on every push:
   ปทุมธานี 45.0%, ขอนแก่น 44.6%). No province stands out, so a cross-channel campaign need not be
   regional.
 - **What was tested, and what was not.** The SQL logic was run on the real data in SQLite, and the
-  export format (no BOM, `true`/`false`, phones as text) is tested. Loading into a real BigQuery
-  project was **not** run from this repository: it needs a Google Cloud account. The console steps
-  are in the [Thai guide](how_to_run_th.md), Step 9.
+  export format (no BOM, `true`/`false`, phones as text) is tested. The tables were then **loaded
+  into a real BigQuery Sandbox project through the console**, and the views returned the same numbers
+  as SQLite (3,470 and 5,233 rows; channel mix 902 / 848 / 681 / 387 / 275 / 255 / 122). That load
+  found one bug: the console's schema box rejects `BOOL`/`INT64`, so the schema files now say
+  `BOOLEAN`/`INTEGER` (decision #37). The `bq` script `sql/load_bigquery.sh` has still not been run.
+  The console steps are in the [Thai guide](how_to_run_th.md), Step 9.
 
 ## Decisions and trade-offs
 
